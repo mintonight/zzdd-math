@@ -509,7 +509,7 @@ function currentList(){
       return !!stars[o.key] && (STATE.catId === 'ALL' || o.c.id === STATE.catId);
     });
   } else if (STATE.mode === 'review') {
-    var pool = listForCat(STATE.catId);
+    var pool = ALL_PROBS;
     var rf = STATE.reviewFilter;
     base = pool.filter(function(o){
       var m = mastery[o.key];
@@ -664,6 +664,7 @@ function buildSidebar(){
   listEl.addEventListener('click', function(e){
     var catEl = e.target.closest('.cat');
     if (!catEl) return;
+    if (STATE.mode === 'review') { STATE.mode = 'bank'; syncTabs(); }
     STATE.catId = catEl.getAttribute('data-cat');
     STATE.idx = 0;
     updateSidebarActive();
@@ -671,6 +672,7 @@ function buildSidebar(){
     closeDrawer();
   });
   $('#allBtn').addEventListener('click', function(){
+    if (STATE.mode === 'review') { STATE.mode = 'bank'; syncTabs(); }
     STATE.catId = 'ALL';
     STATE.idx = 0;
     updateSidebarActive();
@@ -682,9 +684,10 @@ function buildSidebar(){
 }
 
 function updateSidebarActive(){
-  $('#allBtn').classList.toggle('active', STATE.catId === 'ALL');
+  var inReview = (STATE.mode === 'review');
+  $('#allBtn').classList.toggle('active', !inReview && STATE.catId === 'ALL');
   $$('#catList .cat').forEach(function(el){
-    el.classList.toggle('active', el.getAttribute('data-cat') === STATE.catId);
+    el.classList.toggle('active', !inReview && el.getAttribute('data-cat') === STATE.catId);
   });
 }
 
@@ -716,12 +719,12 @@ function syncTabs(){
 }
 
 function reviewDashboardHtml(){
-  var st = getReviewStats(STATE.catId);
+  var st = getReviewStats('ALL');
   var tot = st.total || 1;
   var pKnown = (st.known / tot * 100).toFixed(2);
   var pNeeds = (st.needs / tot * 100).toFixed(2);
   var pUnknown = (st.unknown / tot * 100).toFixed(2);
-  var scopeName = STATE.catId === 'ALL' ? '全部题目' : (CAT_MAP[STATE.catId] ? CAT_MAP[STATE.catId]._short : '');
+  var scopeName = '全部题库';
   var rf = STATE.reviewFilter;
 
   var h = '<div class="rdash" id="reviewDash">';
@@ -829,7 +832,7 @@ function render(preserveScroll){
   var viewer = $('#viewer');
   var prevScroll = preserveScroll ? viewer.scrollTop : 0;
 
-  var modeLabel = STATE.mode === 'starred' ? '我的收藏' : (STATE.mode === 'review' ? '复习模式' : (STATE.catId === 'ALL' ? '全部题目' : (CAT_MAP[STATE.catId] ? CAT_MAP[STATE.catId]._short : '')));
+  var modeLabel = STATE.mode === 'starred' ? '我的收藏' : (STATE.mode === 'review' ? '复习模式 · 全部题库' : (STATE.catId === 'ALL' ? '全部题目' : (CAT_MAP[STATE.catId] ? CAT_MAP[STATE.catId]._short : '')));
   $('#topinfo').textContent = modeLabel + ' · ' + list.length + ' 题';
 
   var dashHtml = (STATE.mode === 'review') ? reviewDashboardHtml() : '';
@@ -1013,9 +1016,9 @@ function init(){
   };
 
   // Tabs
-  $('#tabBank').onclick = function(){ STATE.mode = 'bank'; STATE.idx = 0; syncTabs(); render(); };
-  $('#tabReview').onclick = function(){ STATE.mode = 'review'; STATE.idx = 0; syncTabs(); render(); };
-  $('#tabStar').onclick = function(){ STATE.mode = 'starred'; STATE.idx = 0; syncTabs(); render(); };
+  $('#tabBank').onclick = function(){ STATE.mode = 'bank'; STATE.idx = 0; syncTabs(); updateSidebarActive(); render(); };
+  $('#tabReview').onclick = function(){ STATE.mode = 'review'; STATE.idx = 0; syncTabs(); updateSidebarActive(); render(); };
+  $('#tabStar').onclick = function(){ STATE.mode = 'starred'; STATE.idx = 0; syncTabs(); updateSidebarActive(); render(); };
 
   // Search with debounce
   var searchTimer = null;
