@@ -6,26 +6,83 @@
 <title>大观园 · 数学题集</title>
 <script>(function(){try{var t=localStorage.getItem('dg_theme')||'auto';var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',t==='auto'?(d?'dark':'light'):t);}catch(e){}})();</script>
 <script>
-window.MathJax = {
-  loader: {load: ['[tex]/boldsymbol']},
-  tex: {
-    inlineMath: [['\\(','\\)'], ['$','$']],
-    displayMath: [['\\[','\\]'], ['$$','$$']],
-    packages: {'[+]': ['boldsymbol']},
-    macros: {oiint: '\\unicode{x222F}'}
-  },
-  svg: {fontCache: 'global'},
-  options: {skipHtmlTags: ['script','noscript','style','textarea','pre','code']},
-  startup: {
-    ready: function(){
-      MathJax.startup.defaultReady();
-      window.__mjReady = true;
-      if (typeof window.__onMathJaxReady === 'function') window.__onMathJaxReady();
-    }
+(function(){
+  var BASES = [
+    'https://cdn.staticfile.net/mathjax/3.2.2/es5',
+    'https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5',
+    'https://cdn.bootcdn.net/ajax/libs/mathjax/3.2.2/es5',
+    'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5'
+  ];
+  var idx = 0;
+  var timer = null;
+  var curScript = null;
+
+  function makeConfig(base){
+    return {
+      loader: {
+        load: ['[tex]/boldsymbol'],
+        paths: {mathjax: base}
+      },
+      tex: {
+        inlineMath: [['\\(','\\)'], ['$','$']],
+        displayMath: [['\\[','\\]'], ['$$','$$']],
+        packages: {'[+]': ['boldsymbol']},
+        macros: {oiint: '\\unicode{x222F}'}
+      },
+      svg: {fontCache: 'global'},
+      options: {skipHtmlTags: ['script','noscript','style','textarea','pre','code']},
+      startup: {
+        ready: function(){
+          MathJax.startup.defaultReady();
+          MathJax.startup.promise.then(function(){
+            if (timer) { clearTimeout(timer); timer = null; }
+            window.__mjReady = true;
+            if (typeof window.__onMathJaxReady === 'function') window.__onMathJaxReady();
+          }).catch(function(){
+            tryNext();
+          });
+        }
+      }
+    };
   }
-};
+
+  function tryNext(){
+    if (window.__mjReady) return;
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (curScript && curScript.parentNode) {
+      curScript.onload = curScript.onerror = null;
+      curScript.parentNode.removeChild(curScript);
+      curScript = null;
+    }
+    if (idx >= BASES.length) {
+      if (typeof window.__onMathJaxFailed === 'function') window.__onMathJaxFailed();
+      return;
+    }
+    var base = BASES[idx++];
+    window.MathJax = makeConfig(base);
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = base + '/tex-svg.min.js';
+    s.onload = function(){
+      if (curScript !== s || window.__mjReady) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function(){
+        if (curScript === s && !window.__mjReady) tryNext();
+      }, 5000);
+    };
+    s.onerror = function(){
+      if (curScript === s) tryNext();
+    };
+    curScript = s;
+    timer = setTimeout(function(){
+      if (curScript === s && !window.__mjReady) tryNext();
+    }, 5000);
+    document.head.appendChild(s);
+  }
+
+  tryNext();
+})();
 </script>
-<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 <style>
 *{box-sizing:border-box;}
 :root{
@@ -91,7 +148,7 @@ button,input{font-family:inherit;}
 .pfull:hover{border-color:var(--brand);color:var(--brand);}
 .phint{font-size:11.5px;color:var(--muted-2);margin-top:8px;line-height:1.5;}
 
-.layout{display:flex;height:calc(100vh - 56px);min-height:0;}
+.layout{display:flex;height:calc(100vh - 56px);height:calc(100dvh - 56px);min-height:0;}
 .sidebar{width:278px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:12px 10px 24px;contain:layout style;}
 .sidebar.collapsed{display:none;}
 .sb-search{position:relative;margin-bottom:10px;}
@@ -157,7 +214,8 @@ button,input{font-family:inherit;}
 .qtopic{margin-left:auto;font-size:12px;font-weight:600;padding:3px 11px;border-radius:20px;white-space:nowrap;}
 html[data-theme="dark"] .qtopic{background:var(--surface-3)!important;border-color:var(--border-strong)!important;color:var(--brand-ink)!important;}
 .qbody{font-size:calc(16px * var(--content-scale));line-height:2.0;color:var(--text);overflow-x:auto;overflow-y:hidden;}
-.qbody .MathJax{overflow-x:auto;overflow-y:hidden;max-width:100%;}
+.qbody .MathJax,.panel .MathJax{overflow-x:auto;overflow-y:hidden;max-width:100%;}
+mjx-container[display="true"]{display:block;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:2px 0;}
 .qtools{display:flex;align-items:center;gap:8px;margin-top:20px;padding-top:14px;border-top:1px dashed var(--border);flex-wrap:wrap;}
 .tool{font-size:13px;color:var(--muted);background:transparent;border:0;cursor:pointer;display:inline-flex;gap:5px;align-items:center;padding:7px 10px;border-radius:9px;text-decoration:none;transition:background-color .15s,color .15s;}
 .tool:hover{background:var(--surface-2);color:var(--brand);}
@@ -210,7 +268,7 @@ html[data-theme="dark"] .star.on{color:#fbbf24;border-color:#5b4a1c;background:#
   .viewer{padding:14px 10px 24px;}
   .rdash{padding:14px 14px;}
   .rfilters{grid-template-columns:repeat(2,1fr);}
-  .qcard{padding:16px 15px;}
+  .qcard{padding:16px 15px;content-visibility:visible;contain-intrinsic-size:none;}
   .pager{padding:10px 14px;}
   .popover{right:8px;width:calc(100vw - 24px);max-width:340px;}
   .topbtn{right:14px;bottom:16px;}
@@ -544,36 +602,81 @@ function currentList(){
 var mjQueue = new Set();
 var mjRaf = 0;
 
+function markDone(el){
+  delete el.dataset.mjPending;
+  el.dataset.mjDone = '1';
+}
+
+function typesetFallbackEach(batch){
+  batch.forEach(function(el){
+    if (!el.isConnected) { delete el.dataset.mjPending; return; }
+    MathJax.typesetPromise([el]).then(function(){
+      markDone(el);
+    }).catch(function(){
+      delete el.dataset.mjPending;
+    });
+  });
+}
+
 function flushMathJax(){
   mjRaf = 0;
   if (!window.__mjReady || !window.MathJax || !MathJax.typesetPromise) return;
   if (!mjQueue.size) return;
   var batch = [];
   mjQueue.forEach(function(el){
-    if (el.isConnected && !el.dataset.mjDone) {
-      el.dataset.mjDone = '1';
+    if (el.isConnected && !el.dataset.mjDone && !el.dataset.mjPending) {
+      el.dataset.mjPending = '1';
       batch.push(el);
     }
   });
   mjQueue.clear();
   if (!batch.length) return;
   try {
-    MathJax.typesetPromise(batch).catch(function(){});
-  } catch(e){}
+    MathJax.typesetPromise(batch).then(function(){
+      for (var i = 0; i < batch.length; i++) markDone(batch[i]);
+    }).catch(function(){
+      typesetFallbackEach(batch);
+    });
+  } catch(e){
+    typesetFallbackEach(batch);
+  }
 }
 
 function queueTypeset(el){
-  if (!el || el.dataset.mjDone) return;
+  if (!el || el.dataset.mjDone || el.dataset.mjPending) return;
   mjQueue.add(el);
   if (!mjRaf && window.__mjReady) {
     mjRaf = requestAnimationFrame(flushMathJax);
   }
 }
 
+function scanVisibleForTypeset(){
+  var viewer = $('#viewer');
+  if (!viewer) return;
+  var vr = viewer.getBoundingClientRect();
+  var pad = 500;
+  var cards = viewer.querySelectorAll('.qcard');
+  for (var i = 0; i < cards.length; i++) {
+    var card = cards[i];
+    var r = card.getBoundingClientRect();
+    if (r.bottom >= vr.top - pad && r.top <= vr.bottom + pad) {
+      var body = card.querySelector('.qbody');
+      if (body) queueTypeset(body);
+      var panel = card.querySelector('.panel');
+      if (panel && !panel.hidden) queueTypeset(panel);
+    }
+  }
+}
+
 window.__onMathJaxReady = function(){
+  scanVisibleForTypeset();
   if (mjQueue.size && !mjRaf) {
     mjRaf = requestAnimationFrame(flushMathJax);
   }
+};
+
+window.__onMathJaxFailed = function(){
+  showToast('公式引擎加载失败，请检查网络后刷新重试');
 };
 
 var cardObserver = null;
@@ -783,8 +886,8 @@ function appendNextChunk(){
 
   ensureCardObserver();
   for (var i = 0; i < newCards.length; i++) {
-    if (cardObserver) cardObserver.observe(newCards[i]);
-    else queueTypeset(newCards[i].querySelector('.qbody'));
+    if (i < 8 || !cardObserver) queueTypeset(newCards[i].querySelector('.qbody'));
+    else cardObserver.observe(newCards[i]);
   }
   renderedCount = end;
   if (sentinel) {
@@ -1046,9 +1149,15 @@ function init(){
   // Pager & back to top
   $('#prev').onclick = gotoPrev;
   $('#next').onclick = gotoNext;
-  var viewer = $('#viewer'), topBtn = $('#topBtn');
+  var viewer = $('#viewer'), topBtn = $('#topBtn'), scrollScanRaf = 0;
   viewer.addEventListener('scroll', function(){
     topBtn.classList.toggle('show', viewer.scrollTop > 400);
+    if (!scrollScanRaf) {
+      scrollScanRaf = requestAnimationFrame(function(){
+        scrollScanRaf = 0;
+        scanVisibleForTypeset();
+      });
+    }
   }, {passive: true});
   topBtn.onclick = function(){ viewer.scrollTo({top: 0, behavior: 'smooth'}); };
 
